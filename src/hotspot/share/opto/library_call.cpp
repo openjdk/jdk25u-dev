@@ -1365,7 +1365,7 @@ Node* LibraryCallKit::make_indexOf_node(Node* src_start, Node* src_count, Node* 
 
 //-----------------------------inline_string_indexOfChar-----------------------
 bool LibraryCallKit::inline_string_indexOfChar(StrIntrinsicNode::ArgEnc ae) {
-  if (too_many_traps(Deoptimization::Reason_intrinsic)) {
+  if (too_many_traps_or_recompiles(Deoptimization::Reason_intrinsic)) {
     return false;
   }
   if (!Matcher::match_rule_supported(Op_StrIndexOfChar)) {
@@ -4091,7 +4091,7 @@ bool LibraryCallKit::inline_Class_cast() {
   }
 
   // Bailout intrinsic and do normal inlining if exception path is frequent.
-  if (too_many_traps(Deoptimization::Reason_intrinsic)) {
+  if (too_many_traps_or_recompiles(Deoptimization::Reason_intrinsic)) {
     return false;
   }
 
@@ -4378,7 +4378,7 @@ bool LibraryCallKit::inline_unsafe_newArray(bool uninitialized) {
 //----------------------inline_native_getLength--------------------------
 // public static native int java.lang.reflect.Array.getLength(Object array);
 bool LibraryCallKit::inline_native_getLength() {
-  if (too_many_traps(Deoptimization::Reason_intrinsic))  return false;
+  if (too_many_traps_or_recompiles(Deoptimization::Reason_intrinsic))  return false;
 
   Node* array = null_check(argument(0));
   // If array is dead, only null-path is taken.
@@ -4410,7 +4410,7 @@ bool LibraryCallKit::inline_native_getLength() {
 // public static <T,U> T[] java.util.Arrays.copyOf(     U[] original, int newLength,         Class<? extends T[]> newType);
 // public static <T,U> T[] java.util.Arrays.copyOfRange(U[] original, int from,      int to, Class<? extends T[]> newType);
 bool LibraryCallKit::inline_array_copyOf(bool is_copyOfRange) {
-  if (too_many_traps(Deoptimization::Reason_intrinsic))  return false;
+  if (too_many_traps_or_recompiles(Deoptimization::Reason_intrinsic))  return false;
 
   // Get the arguments.
   Node* original          = argument(0);
@@ -5588,7 +5588,7 @@ void LibraryCallKit::create_new_uncommon_trap(CallStaticJavaNode* uncommon_trap_
   PreserveJVMState pjvms(this);
   set_control(uncommon_trap_call->in(0));
   uncommon_trap(Deoptimization::trap_request_reason(trap_request),
-                Deoptimization::trap_request_action(trap_request));
+                Deoptimization::trap_request_action(trap_request), nullptr, nullptr, false, /*keep_exact_action=*/false);
   assert(stopped(), "Should be stopped");
   _gvn.hash_delete(uncommon_trap_call);
   uncommon_trap_call->set_req(0, top()); // not used anymore, kill it
@@ -8763,8 +8763,8 @@ bool LibraryCallKit::inline_profileBoolean() {
 
     if (false_cnt + true_cnt == 0) {
       // According to profile, never executed.
-      uncommon_trap_exact(Deoptimization::Reason_intrinsic,
-                          Deoptimization::Action_reinterpret);
+      uncommon_trap(Deoptimization::Reason_intrinsic,
+                    Deoptimization::Action_reinterpret);
       return true;
     }
 
@@ -8792,8 +8792,8 @@ bool LibraryCallKit::inline_profileBoolean() {
         set_control(slow_path);
         set_i_o(i_o());
 
-        uncommon_trap_exact(Deoptimization::Reason_intrinsic,
-                            Deoptimization::Action_reinterpret);
+        uncommon_trap(Deoptimization::Reason_intrinsic,
+                      Deoptimization::Action_reinterpret);
       }
       // The guard for never seen value enables sharpening of the result and
       // returning a constant. It allows to eliminate branches on the same value
