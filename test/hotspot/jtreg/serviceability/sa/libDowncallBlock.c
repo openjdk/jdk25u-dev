@@ -22,7 +22,13 @@
  */
 
 #include <jni.h>
+#ifdef _WIN32
+#include <windows.h>
+#define SLEEP_100MS() Sleep(100)
+#else
 #include <unistd.h>
+#define SLEEP_100MS() usleep(100 * 1000)
+#endif
 
 static volatile int keep_blocking = 1;
 
@@ -30,6 +36,6 @@ static volatile int keep_blocking = 1;
 // makes the call with rsp == rbp. Blocks in libc, as native code does.
 JNIEXPORT void block_in_native(void) {
   while (keep_blocking) {
-    usleep(100 * 1000);
+    SLEEP_100MS();
   }
 }
