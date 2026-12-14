@@ -55,7 +55,8 @@ public class DeoptStorm {
             "-XX:-TieredCompilation",
             "-XX:PerMethodRecompilationCutoff=2",
             "-XX:CompileCommand=dontinline,compiler.uncommontrap.DeoptStorm::*",
-            "-Xlog:deoptimization=debug",
+            "-XX:+UnlockDiagnosticVMOptions",
+            "-XX:+TraceDeoptimization",
             className, "dummy"};
         ProcessBuilder pb = ProcessTools.createLimitedTestJavaProcessBuilder(procArgs);
         OutputAnalyzer out = new OutputAnalyzer(pb.start());
